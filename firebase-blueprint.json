@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Profiles",
+      "description": "User profile data including preferences and stats",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "language": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["email"]
+    },
+    "weeklyBhajans": {
+      "title": "Weekly Devotional Content",
+      "description": "Devotional content assigned per day of the week",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayOfWeek": { "type": "string" },
+        "title": { "type": "string" },
+        "singer": { "type": "string" },
+        "youtubeUrl": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "createdTime": { "type": "string" },
+        "updatedTime": { "type": "string" }
+      },
+      "required": ["userId", "dayOfWeek", "title"]
+    },
+    "prayerEvents": {
+      "title": "Prayer Detection Logs",
+      "description": "IoT prayer gesture detection events and logs",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "detectedAt": { "type": "string" },
+        "status": { "type": "string" },
+        "deviceSource": { "type": "string" },
+        "gestureType": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "title"]
+    },
+    "settings": {
+      "title": "User Preferences & IoT Config",
+      "description": "Settings for notifications, theme, and IoT parameters",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "notificationsEnabled": { "type": "boolean" },
+        "darkMode": { "type": "boolean" },
+        "language": { "type": "string" },
+        "iotDeviceConnected": { "type": "boolean" },
+        "iotDeviceId": { "type": "string" }
+      },
+      "required": ["userId"]
+    },
+    "notifications": {
+      "title": "System & Prayer Alerts",
+      "description": "In-app notifications and alerts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "title"]
+    }
+  }
+}

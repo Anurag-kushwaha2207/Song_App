@@ -1,0 +1,6 @@
+{
+  "name": "Divine Presence",
+  "description": "A production-ready cross-platform mobile application for IoT-based prayer detection, weekly bhajan manager, and spiritual reflection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title-[#131b2e]">Divine Presence - ESP32 Temple Portal</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="glow-bg"></div>
+
+  <div class="container">
+    <header class="header">
+      <div class="badge">ESP32 LittleFS Active</div>
+      <h1 class="title">Divine Presence Temple Controller</h1>
+      <p class="subtitle">IoT Prayer Gesture Detection & Web Server Portal</p>
+    </header>
+
+    <main class="main-content">
+      <!-- Status Card -->
+      <div class="glass-card shadow">
+        <div class="card-header">
+          <div class="icon-ring">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+              <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+              <path d="M19.1 4.9c3.9 3.9 3.9 10.2 0 14.1"/>
+            </svg>
+          </div>
+          <div>
+            <h3>Hardware Status</h3>
+            <span id="device-status" class="status-online">● Connected & Listening</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Device ID</span>
+            <span class="stat-value">ESP32_TEMPLE_01</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Filesystem</span>
+            <span class="stat-value">LittleFS Mounted</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Sensors</span>
+            <span class="stat-value">IR / MPU6050</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gesture Simulation Panel -->
+      <div class="glass-card shadow accent-border">
+        <h3>Simulate Prayer Gesture</h3>
+        <p class="card-desc">Trigger a Namaste or folded-hands prayer event directly on the ESP32 server.</p>
+        
+        <button id="btn-trigger" class="btn-glow">
+          <span>🙏 Trigger Prayer Detection Event</span>
+        </button>
+
+        <div id="gesture-log" class="log-box">
+          Ready to receive sensor signals...
+        </div>
+      </div>
+
+      <!-- YouTube & Bhajan Quick Player -->
+      <div class="glass-card shadow">
+        <h3>Today's Sacred Bhajan (YouTube Video)</h3>
+        <p class="card-desc">Play direct YouTube devotional chant or custom video link.</p>
+        
+        <div id="yt-container" class="yt-wrapper">
+          <iframe id="yt-iframe" src="https://www.youtube.com/embed/a3_24C3f5G8?rel=0&modestbranding=1" title="Achyutam Keshavam" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+
+        <div class="input-group">
+          <input type="text" id="yt-link-input" placeholder="Paste YouTube link (https://youtube.com/watch?v=...)" />
+          <button id="btn-load-yt" class="btn-secondary">Load Song</button>
+        </div>
+      </div>
+
+      <!-- Offline Audio Downloader & LittleFS Persistence Card -->
+      <div class="glass-card shadow accent-border">
+        <h3>Offline Bhajan Audio Storage (IndexedDB & LittleFS)</h3>
+        <p class="card-desc">Download MP3/AAC audio locally to device memory. Internet na hone par bhi song chalega!</p>
+
+        <div class="input-group" style="margin-bottom: 0.75rem;">
+          <input type="text" id="audio-title-input" placeholder="Song Title (e.g. Achyutam Keshavam)" />
+        </div>
+
+        <div class="input-group" style="margin-bottom: 0.75rem;">
+          <input type="url" id="audio-url-input" placeholder="Audio MP3 URL (https://cdn.pixabay.com/...)" value="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3" />
+        </div>
+
+        <div class="button-row" style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <button id="btn-download-audio" class="btn-glow" style="flex: 1;">
+            <span>📥 Download & Save Offline</span>
+          </button>
+        </div>
+
+        <div id="download-status" class="log-box" style="margin-top: 0.5rem;">
+          Status: Ready to cache audio for offline access...
+        </div>
+
+        <!-- Offline Audio Player -->
+        <div id="offline-player-wrapper" style="margin-top: 0.75rem; display: none;">
+          <p style="font-size: 0.75rem; color: #34d399; margin-bottom: 0.25rem; font-weight: 600;">
+            ▶ Currently Playing Offline Cache:
+          </p>
+          <audio id="offline-audio-player" controls style="width: 100%; border-radius: 0.5rem; outline: none;"></audio>
+        </div>
+
+        <!-- Saved Offline Tracks List -->
+        <div style="margin-top: 1rem;">
+          <h4 style="font-size: 0.8rem; color: #f2ca50; margin-bottom: 0.5rem;">Saved Offline Audio Tracks:</h4>
+          <div id="saved-tracks-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <p style="font-size: 0.7rem; color: #64748b; italic">No offline tracks saved yet.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Divine Presence IoT Firmware v1.0.0 &bull; Powered by LittleFS & ESP32</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
