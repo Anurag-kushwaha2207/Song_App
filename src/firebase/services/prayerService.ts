@@ -3,7 +3,9 @@ import {
   query, 
   where, 
   getDocs, 
-  addDoc, 
+  addDoc,
+  updateDoc,
+  doc,
   orderBy, 
   onSnapshot,
   limit,
@@ -144,5 +146,38 @@ export class PrayerService {
 
     const docRef = await addDoc(colRef, eventData);
     return { id: docRef.id, ...eventData };
+  }
+
+  /**
+   * Logs a real prayer session started by Smart Mandir Pro v3.5 RCWL-0516 radar
+   */
+  static async logHardwarePrayerStart(userId: string, footfall?: number): Promise<PrayerEvent> {
+    const colRef = collection(db, 'prayerEvents');
+    const now = new Date().toISOString();
+
+    const eventData: Omit<PrayerEvent, 'id'> = {
+      userId,
+      title: footfall ? `Smart Mandir Prayer (#${footfall} today)` : 'Smart Mandir Prayer Detected',
+      durationMinutes: 1,
+      detectedAt: now,
+      status: 'In Progress',
+      deviceSource: 'Smart Mandir Pro v3.5 (ESP32 + RCWL-0516)',
+      gestureType: 'Radar Presence Detected',
+      createdAt: now
+    };
+
+    const docRef = await addDoc(colRef, eventData);
+    return { id: docRef.id, ...eventData };
+  }
+
+  /**
+   * Marks an active hardware prayer session as completed with elapsed duration
+   */
+  static async logHardwarePrayerEnd(eventId: string, durationMinutes: number): Promise<void> {
+    const docRef = doc(db, 'prayerEvents', eventId);
+    await updateDoc(docRef, {
+      status: 'Completed',
+      durationMinutes: Math.max(1, durationMinutes)
+    });
   }
 }

@@ -1,18 +1,47 @@
 export function extractYouTubeId(url?: string): string | null {
   if (!url) return null;
-  // Match standard, short, embed, or shorts YouTube links or raw 11-char ID
-  if (url.length === 11 && !url.includes('/') && !url.includes('.')) {
-    return url;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  // Raw 11-character video ID
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
   }
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-  const match = url.match(regExp);
-  return (match && match[2].length === 11) ? match[2] : null;
+
+  // Try standard URL parsing first (handles youtube.com, m.youtube.com, music.youtube.com, youtu.be, shorts, live, embed)
+  try {
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) return id;
+    }
+
+    if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      const markerIdx = parts.findIndex((p) => ['embed', 'shorts', 'live', 'v'].includes(p));
+      if (markerIdx !== -1 && parts[markerIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[markerIdx + 1])) {
+        return parts[markerIdx + 1];
+      }
+    }
+  } catch {
+    // Fallback to regex below
+  }
+
+  const regExp = /(?:youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|live\/|watch\?v=|&v=)([a-zA-Z0-9_-]{11})/;
+  const match = trimmed.match(regExp);
+  return match ? match[1] : null;
 }
 
 export function getYouTubeEmbedUrl(url?: string, autoplay: boolean = true): string | null {
   const videoId = extractYouTubeId(url);
   if (!videoId) return null;
-  return `https://www.youtube.com/embed/${videoId}?autoplay=${autoplay ? 1 : 0}&enablejsapi=1&rel=0&modestbranding=1`;
+  return `https://www.youtube.com/embed/${videoId}?autoplay=${autoplay ? 1 : 0}&playsinline=1&enablejsapi=1&rel=0&modestbranding=1`;
 }
 
 export function getYouTubeThumbnailUrl(url?: string): string | null {

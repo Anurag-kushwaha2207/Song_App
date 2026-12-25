@@ -14,8 +14,26 @@ export const PrayerHistoryScreen: React.FC = () => {
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('daily');
   const [showSimulateModal, setShowSimulateModal] = useState(false);
 
-  // Filter events
+  // Filter events by real timeframe + search query
   const filteredEvents = prayerEvents.filter((item) => {
+    const evDate = new Date(item.detectedAt);
+    const now = new Date();
+    if (!Number.isNaN(evDate.getTime())) {
+      const diffMs = now.getTime() - evDate.getTime();
+      const diffDays = diffMs / (1000 * 3600 * 24);
+      if (timeframe === 'daily') {
+        const sameDay =
+          evDate.getFullYear() === now.getFullYear() &&
+          evDate.getMonth() === now.getMonth() &&
+          evDate.getDate() === now.getDate();
+        if (!sameDay) return false;
+      } else if (timeframe === 'weekly' && diffDays > 7) {
+        return false;
+      } else if (timeframe === 'monthly' && diffDays > 30) {
+        return false;
+      }
+    }
+
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (

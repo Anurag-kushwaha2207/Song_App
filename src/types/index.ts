@@ -25,6 +25,9 @@ export interface Bhajan {
   audioUrl: string;
   imageUrl: string;
   description: string;
+  scheduledTime?: string; // 24h "HH:MM" e.g. "07:00" or "18:30"
+  autoPlayEnabled?: boolean;
+  mandirTrackNumber?: number; // Optional DFPlayer SD card track # (1-255)
   createdTime: string;
   updatedTime: string;
 }

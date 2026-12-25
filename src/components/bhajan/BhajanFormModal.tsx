@@ -26,6 +26,9 @@ export const BhajanFormModal: React.FC<BhajanFormModalProps> = ({
   const [audioUrl, setAudioUrl] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('07:00');
+  const [autoPlayEnabled, setAutoPlayEnabled] = useState(true);
+  const [mandirTrackNumber, setMandirTrackNumber] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -37,10 +40,18 @@ export const BhajanFormModal: React.FC<BhajanFormModalProps> = ({
       setAudioUrl(editingBhajan.audioUrl || '');
       setImageUrl(editingBhajan.imageUrl || '');
       setDescription(editingBhajan.description || '');
+      setScheduledTime(editingBhajan.scheduledTime || '07:00');
+      setAutoPlayEnabled(editingBhajan.autoPlayEnabled !== false);
+      setMandirTrackNumber(editingBhajan.mandirTrackNumber ? String(editingBhajan.mandirTrackNumber) : '');
     } else {
       setDayOfWeek(initialDay);
+      setScheduledTime('07:00');
+      setAutoPlayEnabled(true);
+      setMandirTrackNumber('');
     }
   }, [editingBhajan, initialDay]);
+
+  const detectedYtId = extractYouTubeId(youtubeUrl);
 
   // Handle YouTube URL change and auto-extract thumbnail
   const handleYoutubeUrlChange = (val: string) => {
@@ -67,9 +78,12 @@ export const BhajanFormModal: React.FC<BhajanFormModalProps> = ({
         title: title.trim(),
         singer: singer.trim() || 'Traditional',
         youtubeUrl: finalYtUrl,
-        audioUrl: audioUrl.trim() || 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3',
+        audioUrl: audioUrl.trim(), // Keep empty when using YouTube link so it doesn't play dummy MP3!
         imageUrl: finalImgUrl,
         description: description.trim(),
+        scheduledTime: scheduledTime || undefined,
+        autoPlayEnabled,
+        mandirTrackNumber: mandirTrackNumber ? Math.max(1, parseInt(mandirTrackNumber, 10) || 1) : undefined,
         createdTime: editingBhajan?.createdTime || new Date().toISOString(),
         updatedTime: new Date().toISOString()
       });
@@ -149,6 +163,56 @@ export const BhajanFormModal: React.FC<BhajanFormModalProps> = ({
             />
           </div>
 
+          {/* Scheduled Time & Auto-Play */}
+          <div className="p-3.5 bg-amber-400/5 border border-amber-400/20 rounded-2xl space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-amber-200">
+                  Play Time ({dayOfWeek})
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  Is din is exact time par ye bhajan bajega
+                </span>
+              </div>
+              <input
+                type="time"
+                value={scheduledTime}
+                onChange={(e) => setScheduledTime(e.target.value)}
+                className="bg-[#0b1326] border border-amber-400/30 rounded-xl px-3 py-1.5 text-sm font-mono text-amber-200 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoPlayEnabled}
+                onChange={(e) => setAutoPlayEnabled(e.target.checked)}
+                className="accent-amber-400 w-4 h-4 rounded"
+              />
+              <span>Auto-play at scheduled time</span>
+            </label>
+
+            <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/5">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-300">
+                  Mandir SD Card Track # (Optional)
+                </label>
+                <span className="text-[10px] text-slate-400">
+                  Mandir ke speaker par yahi track bajega
+                </span>
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={255}
+                value={mandirTrackNumber}
+                onChange={(e) => setMandirTrackNumber(e.target.value)}
+                placeholder="e.g. 1"
+                className="w-20 bg-[#0b1326] border border-white/15 rounded-xl px-2.5 py-1 text-xs font-mono text-amber-200 focus:border-amber-400 focus:outline-none text-center"
+              />
+            </div>
+          </div>
+
           {/* YouTube Link */}
           <div>
             <div className="flex justify-between items-center mb-1">
@@ -167,6 +231,18 @@ export const BhajanFormModal: React.FC<BhajanFormModalProps> = ({
               />
               <Link className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
             </div>
+            {youtubeUrl.trim() && (
+              <p className={`text-[10px] mt-1 flex items-center gap-1 ${detectedYtId ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {detectedYtId ? (
+                  <>
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Valid YouTube link detected (ID: {detectedYtId}) — song yahi se bajega!</span>
+                  </>
+                ) : (
+                  <span>Valid YouTube link paste karein (watch?v=, youtu.be/, ya shorts/).</span>
+                )}
+              </p>
+            )}
           </div>
 
           {/* Audio Link */}

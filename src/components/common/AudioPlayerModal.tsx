@@ -20,6 +20,7 @@ export const AudioPlayerModal: React.FC<AudioPlayerModalProps> = ({ bhajan, onCl
 
   useEffect(() => {
     if (bhajan) {
+      setPlayMode(extractYouTubeId(bhajan.youtubeUrl) ? 'youtube' : 'audio');
       checkOfflineStatus();
     }
   }, [bhajan]);
@@ -50,7 +51,13 @@ export const AudioPlayerModal: React.FC<AudioPlayerModalProps> = ({ bhajan, onCl
       setIsDownloading(true);
       setDownloadMessage("Downloading audio for offline playback...");
 
-      const targetAudioUrl = bhajan.audioUrl || 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3';
+      const targetAudioUrl = bhajan.audioUrl;
+      if (!targetAudioUrl) {
+        setIsDownloading(false);
+        setDownloadMessage("Add a direct MP3 URL to download for offline playback.");
+        setTimeout(() => setDownloadMessage(null), 4000);
+        return;
+      }
       const success = await saveAudioOffline(trackId, bhajan.title, targetAudioUrl);
 
       setIsDownloading(false);
@@ -96,10 +103,12 @@ export const AudioPlayerModal: React.FC<AudioPlayerModalProps> = ({ bhajan, onCl
           <div className="space-y-3 mb-6">
             <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-amber-400/30 shadow-2xl bg-black">
               <iframe
+                key={ytVideoId}
                 src={ytEmbedUrl || ''}
                 title={bhajan.title}
                 className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
               />
             </div>

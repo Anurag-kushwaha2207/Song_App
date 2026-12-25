@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Play, Pause, Radio, Music, History, Sparkles, ExternalLink, Activity, ChevronRight, Clock } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useBhajans } from '../contexts/BhajanContext';
 import { usePrayer } from '../contexts/PrayerContext';
 import { GlassCard } from '../components/common/GlassCard';
 import { GlowButton } from '../components/common/GlowButton';
-import { AudioPlayerModal } from '../components/common/AudioPlayerModal';
 import { SimulateIotModal } from '../components/prayer/SimulateIotModal';
+import { SmartMandirControl } from '../components/prayer/SmartMandirControl';
 import { PrayerStats } from '../components/prayer/PrayerStats';
 
 interface HomeScreenProps {
@@ -19,15 +19,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToHistory
 }) => {
   const { profile } = useAuth();
-  const { todayBhajan, isPlaying, togglePlayPause, activePlayingBhajan } = useBhajans();
-  const { recentEvent, prayerEvents, settings } = usePrayer();
+  const { todayBhajan, todayWeekday, isPlaying, togglePlayPause, openPlayerModal, activePlayingBhajan } = useBhajans();
+  const { prayerEvents } = usePrayer();
 
-  const [showPlayerModal, setShowPlayerModal] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const [showSimulateModal, setShowSimulateModal] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Time-sensitive greeting
   const getGreeting = () => {
-    const hour = new Date().getHours();
+    const hour = now.getHours();
     const userName = profile?.displayName || 'Devotee';
     if (hour >= 5 && hour < 12) return `Good Morning, ${userName}`;
     if (hour >= 12 && hour < 17) return `Good Afternoon, ${userName}`;
@@ -43,40 +48,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <h2 className="font-['EB_Garamond'] text-3xl sm:text-4xl font-medium text-slate-100 tracking-tight">
           {getGreeting()}
         </h2>
-        <p className="font-['Plus_Jakarta_Sans'] text-sm text-slate-400 italic mt-1 opacity-85">
-          Peace be with you.
+        <p className="font-['Plus_Jakarta_Sans'] text-xs text-amber-200/80 font-mono mt-1">
+          {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
+          {' • '}
+          {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </p>
       </section>
 
-      {/* Smart Sensor Connected Card */}
-      <GlassCard className="relative overflow-hidden text-center py-7 px-6">
-        <div className="absolute inset-0 bg-gradient-to-tr from-amber-400/10 via-transparent to-transparent pointer-events-none" />
-        
-        <div className="relative z-10 space-y-3">
-          <div className="w-16 h-16 rounded-full bg-amber-400/20 border border-amber-400/30 flex items-center justify-center mx-auto shadow-[0_0_25px_rgba(242,202,80,0.3)]">
-            <Radio className="w-8 h-8 text-amber-300 animate-pulse" />
-          </div>
-
-          <div>
-            <h3 className="font-['Plus_Jakarta_Sans'] text-lg font-semibold text-amber-100">
-              {settings?.iotDeviceConnected ? 'Smart IoT Sensor Connected' : 'IoT Altar Sensor Ready'}
-            </h3>
-            <p className="text-xs font-['Plus_Jakarta_Sans'] font-medium text-slate-400 uppercase tracking-widest mt-0.5">
-              Environment Optimal for Prayer
-            </p>
-          </div>
-
-          <div className="pt-2 flex justify-center">
-            <button
-              onClick={() => setShowSimulateModal(true)}
-              className="px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-semibold hover:bg-amber-400/25 transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(242,202,80,0.2)]"
-            >
-              <Activity className="w-3.5 h-3.5 text-amber-300 animate-spin-slow" />
-              <span>Simulate IoT Folded-Hands Event</span>
-            </button>
-          </div>
-        </div>
-      </GlassCard>
+      {/* Live Smart Mandir Pro v3.5 Hardware Control Card */}
+      <SmartMandirControl onOpenSimulator={() => setShowSimulateModal(true)} />
 
       {/* Today's Bhajan Feature */}
       <section className="space-y-3">
@@ -121,10 +101,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-0.5">
+              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span className="px-2 py-0.5 bg-amber-400/20 text-amber-300 text-[10px] font-bold rounded-md uppercase">
-                  {todayBhajan.dayOfWeek}
+                  {todayBhajan.dayOfWeek || todayWeekday}
                 </span>
+                {todayBhajan.scheduledTime && (
+                  <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 text-[10px] font-mono rounded-md">
+                    ⏰ {todayBhajan.scheduledTime}
+                  </span>
+                )}
                 {todayBhajan.youtubeUrl && (
                   <a
                     href={todayBhajan.youtubeUrl}
@@ -138,7 +123,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 )}
               </div>
               <h5
-                onClick={() => setShowPlayerModal(true)}
+                onClick={() => openPlayerModal(todayBhajan)}
                 className="font-['Plus_Jakarta_Sans'] font-semibold text-slate-100 text-base truncate cursor-pointer hover:text-amber-300 transition-colors"
               >
                 {todayBhajan.title}
@@ -238,13 +223,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
 
       {/* Modals */}
-      {showPlayerModal && (
-        <AudioPlayerModal
-          bhajan={todayBhajan}
-          onClose={() => setShowPlayerModal(false)}
-        />
-      )}
-
       {showSimulateModal && (
         <SimulateIotModal
           onClose={() => setShowSimulateModal(false)}

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Moon, Sun, Globe, Info, Shield, Cpu, ArrowLeft, Check, Sparkles, Youtube, HardDrive, WifiOff, Trash2 } from 'lucide-react';
+import { Bell, Moon, Sun, Globe, Info, Shield, Cpu, ArrowLeft, Check, Youtube, HardDrive, WifiOff, Trash2, RefreshCw } from 'lucide-react';
 import { usePrayer } from '../contexts/PrayerContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useMandir } from '../contexts/MandirContext';
 import { GlassCard } from '../components/common/GlassCard';
+import { MandirQrCard } from '../components/prayer/MandirQrCard';
 import { getAllOfflineTracks, deleteOfflineAudio, OfflineTrack } from '../utils/offlineStorage';
 
 interface SettingsScreenProps {
@@ -12,10 +14,21 @@ interface SettingsScreenProps {
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const { settings, updateSettings } = usePrayer();
   const { darkMode, toggleDarkMode, language, setLanguage } = useTheme();
+  const {
+    connectionStatus,
+    connectionError,
+    hardwareAlive,
+    config: mqttConfig,
+    state: mandirState,
+    updateConfig: updateMqttConfig,
+    reconnect: reconnectMqtt,
+  } = useMandir();
 
   const [notifications, setNotifications] = useState(settings?.notificationsEnabled ?? true);
   const [youtubeApiKey, setYoutubeApiKey] = useState<string>(() => localStorage.getItem('YOUTUBE_API_KEY') || '');
   const [keySaved, setKeySaved] = useState(false);
+  const [brokerInput, setBrokerInput] = useState(mqttConfig.brokerUrl);
+  const [mqttSaved, setMqttSaved] = useState(false);
   const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
   const [showAbout, setShowAbout] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -237,35 +250,99 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         </h3>
 
         <GlassCard className="p-4 space-y-3 border-amber-400/30">
-          <div className="flex items-center gap-3">
-            <Cpu className="w-5 h-5 text-amber-300" />
-            <div>
-              <span className="text-sm font-semibold text-slate-100 block">ESP32 Gesture Sensor</span>
-              <span className="text-xs text-emerald-400 font-medium">Status: Connected & Listening</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Cpu className="w-5 h-5 text-amber-300" />
+              <div>
+                <span className="text-sm font-semibold text-slate-100 block">
+                  Smart Mandir Pro v3.5 (ESP32)
+                </span>
+                <span
+                  className={`text-xs font-medium ${
+                    connectionStatus === 'connected'
+                      ? hardwareAlive
+                        ? 'text-emerald-400'
+                        : 'text-amber-300'
+                      : connectionStatus === 'connecting'
+                      ? 'text-sky-300'
+                      : 'text-rose-400'
+                  }`}
+                >
+                  {connectionStatus === 'connected'
+                    ? hardwareAlive
+                      ? 'Live: MQTT Broker & ESP32 Active'
+                      : 'MQTT Connected (waiting for ESP32 heartbeat)'
+                    : connectionStatus === 'connecting'
+                    ? 'Connecting to MQTT Broker...'
+                    : `Offline${connectionError ? ` — ${connectionError}` : ''}`}
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={() => reconnectMqtt()}
+              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-amber-300 transition-colors"
+              title="Reconnect MQTT"
+            >
+              <RefreshCw className={`w-4 h-4 ${connectionStatus === 'connecting' ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+
+          <div className="p-3 bg-white/5 rounded-xl space-y-1.5 text-xs font-mono text-slate-300 border border-white/5">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Client ID:</span>
+              <span className="text-amber-300">smartmandir-esp32-001</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Radar Sensor:</span>
+              <span className="text-slate-200">RCWL-0516 (GPIO 14)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Audio Engine:</span>
+              <span className="text-slate-200">DFPlayer Mini (TX17/RX16)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">LED Strip:</span>
+              <span className="text-slate-200">45x WS2812B (GPIO 4)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Topics:</span>
+              <span className="text-emerald-300 text-right">{mqttConfig.topicStatus} | {mqttConfig.topicCommand} | {mqttConfig.topicRadar}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Last Heartbeat:</span>
+              <span className="text-amber-200">
+                {mandirState.lastSeenAt ? new Date(mandirState.lastSeenAt).toLocaleTimeString() : 'Not seen yet'}
+              </span>
             </div>
           </div>
 
-          <div className="p-3 bg-white/5 rounded-xl space-y-2 text-xs font-mono text-slate-300 border border-white/5">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Device ID:</span>
-              <span className="text-amber-300">{settings?.iotDeviceId || 'ESP32_TEMPLE_01'}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">API Gateway:</span>
-              <span className="text-slate-300 truncate max-w-[180px]">
-                {settings?.iotEndpoint || 'https://api.divinepresence.io/v1/iot/gesture-event'}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Filesystem:</span>
-              <span className="text-emerald-400 font-semibold">LittleFS Mounted (/data)</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Web Portal:</span>
-              <span className="text-amber-300">/data/index.html & script.js</span>
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-medium text-slate-300">
+              MQTT WebSocket Broker URL
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={brokerInput}
+                onChange={(e) => setBrokerInput(e.target.value)}
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-amber-100 focus:border-amber-400 focus:outline-none font-mono"
+              />
+              <button
+                onClick={() => {
+                  updateMqttConfig({ ...mqttConfig, brokerUrl: brokerInput.trim() });
+                  setMqttSaved(true);
+                  setTimeout(() => setMqttSaved(false), 2500);
+                }}
+                className="px-3.5 py-2 bg-amber-400 text-slate-950 rounded-xl text-xs font-bold hover:bg-amber-300 transition-all"
+              >
+                {mqttSaved ? <Check className="w-4 h-4" /> : 'Save'}
+              </button>
             </div>
           </div>
         </GlassCard>
+
+        {/* Printable QR Code Sticker for Mandir */}
+        <MandirQrCard />
       </section>
 
       {/* About & Legal */}

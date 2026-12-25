@@ -1,20 +1,53 @@
-import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Play, Pause, ExternalLink, Music, Sparkles, Clock, Sparkle } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Plus, Edit2, Trash2, Play, Pause, ExternalLink, Music, Clock, Sparkle, Calendar } from 'lucide-react';
 import { useBhajans } from '../contexts/BhajanContext';
 import { WeekDay, Bhajan } from '../types';
 import { GlassCard } from '../components/common/GlassCard';
 import { BhajanFormModal } from '../components/bhajan/BhajanFormModal';
-import { AudioPlayerModal } from '../components/common/AudioPlayerModal';
 
-const DAYS_LIST: { day: WeekDay; short: string; dateNum: number }[] = [
-  { day: 'Monday', short: 'MON', dateNum: 12 },
-  { day: 'Tuesday', short: 'TUE', dateNum: 13 },
-  { day: 'Wednesday', short: 'WED', dateNum: 14 },
-  { day: 'Thursday', short: 'THU', dateNum: 15 },
-  { day: 'Friday', short: 'FRI', dateNum: 16 },
-  { day: 'Saturday', short: 'SAT', dateNum: 17 },
-  { day: 'Sunday', short: 'SUN', dateNum: 18 }
+const WEEK_ORDER: { day: WeekDay; short: string; jsOffsetFromMonday: number }[] = [
+  { day: 'Monday', short: 'MON', jsOffsetFromMonday: 0 },
+  { day: 'Tuesday', short: 'TUE', jsOffsetFromMonday: 1 },
+  { day: 'Wednesday', short: 'WED', jsOffsetFromMonday: 2 },
+  { day: 'Thursday', short: 'THU', jsOffsetFromMonday: 3 },
+  { day: 'Friday', short: 'FRI', jsOffsetFromMonday: 4 },
+  { day: 'Saturday', short: 'SAT', jsOffsetFromMonday: 5 },
+  { day: 'Sunday', short: 'SUN', jsOffsetFromMonday: 6 }
 ];
+
+function getCurrentWeekDays(referenceDate: Date) {
+  const jsDay = referenceDate.getDay(); // 0=Sun..6=Sat
+  const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+  const monday = new Date(referenceDate);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(referenceDate.getDate() + diffToMonday);
+
+  return WEEK_ORDER.map((item) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + item.jsOffsetFromMonday);
+    const isToday =
+      d.getFullYear() === referenceDate.getFullYear() &&
+      d.getMonth() === referenceDate.getMonth() &&
+      d.getDate() === referenceDate.getDate();
+    return {
+      ...item,
+      dateNum: d.getDate(),
+      monthShort: d.toLocaleDateString(undefined, { month: 'short' }),
+      isToday,
+    };
+  });
+}
+
+function formatScheduledTime(hhmm?: string): string {
+  if (!hhmm) return 'Anytime';
+  const [hStr, mStr] = hhmm.split(':');
+  const h = parseInt(hStr, 10);
+  const m = parseInt(mStr, 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
 
 export const BhajanManagerScreen: React.FC = () => {
   const {
@@ -24,14 +57,21 @@ export const BhajanManagerScreen: React.FC = () => {
     saveBhajan,
     deleteBhajan,
     playBhajan,
+    openPlayerModal,
     activePlayingBhajan,
     isPlaying
   } = useBhajans();
 
+  const [now, setNow] = useState(() => new Date());
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingBhajan, setEditingBhajan] = useState<Bhajan | null>(null);
-  const [selectedPlayerBhajan, setSelectedPlayerBhajan] = useState<Bhajan | null>(null);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const daysList = useMemo(() => getCurrentWeekDays(now), [now]);
   const currentBhajan = weeklyBhajans[selectedDayTab];
 
   const handleOpenAdd = () => {
@@ -56,41 +96,58 @@ export const BhajanManagerScreen: React.FC = () => {
     <div className="space-y-6 pt-2 pb-24 animate-fadeIn">
       {/* Header */}
       <section className="text-center sm:text-left space-y-1">
-        <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">
-          Sacred Rhythm
-        </span>
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2">
+          <span className="text-xs font-semibold text-amber-300 uppercase tracking-widest">
+            Sacred Rhythm
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/25 text-[11px] font-mono text-amber-200">
+            <Calendar className="w-3 h-3" />
+            {now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+            {' • '}
+            {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        </div>
         <h2 className="font-['EB_Garamond'] text-3xl sm:text-4xl text-slate-100 font-medium">
           Weekly Bhajan Manager
         </h2>
         <p className="text-xs text-slate-400 max-w-md">
-          Curate your weekly spiritual rhythm. Assign devotional chants to each day to maintain a constant state of reflection.
+          Har din aur time ke liye alag bhajan (YouTube link ya MP3) save karein — us din aur exact time par automatically bajega.
         </p>
       </section>
 
-      {/* Weekday Navigator */}
+      {/* Weekday Navigator (Real Current Week Dates) */}
       <div className="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar">
-        {DAYS_LIST.map((item) => {
+        {daysList.map((item) => {
           const isSelected = selectedDayTab === item.day;
-          const hasBhajan = Boolean(weeklyBhajans[item.day]);
+          const slot = weeklyBhajans[item.day];
+          const hasBhajan = Boolean(slot);
 
           return (
             <button
               key={item.day}
               onClick={() => setSelectedDayTab(item.day)}
-              className={`flex-shrink-0 w-20 h-20 rounded-2xl flex flex-col items-center justify-center transition-all ${
+              className={`relative flex-shrink-0 w-20 h-22 rounded-2xl flex flex-col items-center justify-center transition-all ${
                 isSelected
                   ? 'bg-[#171f33]/90 border-2 border-amber-400 shadow-[0_0_18px_rgba(242,202,80,0.3)] scale-105'
+                  : item.isToday
+                  ? 'bg-[#171f33]/70 border border-emerald-400/50'
                   : 'bg-[#171f33]/40 border border-white/10 opacity-75 hover:opacity-100'
               }`}
             >
+              {item.isToday && (
+                <span className="absolute -top-1.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[8px] font-bold uppercase tracking-wider">
+                  Today
+                </span>
+              )}
               <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                 {item.short}
               </span>
               <span className={`text-lg font-bold font-['Plus_Jakarta_Sans'] ${
-                isSelected ? 'text-amber-300' : 'text-slate-200'
+                isSelected ? 'text-amber-300' : item.isToday ? 'text-emerald-300' : 'text-slate-200'
               }`}>
                 {item.dateNum}
               </span>
+              <span className="text-[9px] text-slate-400 uppercase">{item.monthShort}</span>
               {hasBhajan && (
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1 shadow-[0_0_6px_#f2ca50]" />
               )}
@@ -142,11 +199,20 @@ export const BhajanManagerScreen: React.FC = () => {
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-bold text-amber-300 uppercase tracking-widest block">
-                    {currentBhajan.dayOfWeek} Devotion
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                    <span className="text-[10px] font-bold text-amber-300 uppercase tracking-widest">
+                      {currentBhajan.dayOfWeek} Devotion
+                    </span>
+                    {currentBhajan.scheduledTime && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-mono flex items-center gap-1">
+                        <Clock className="w-2.5 h-2.5" />
+                        {formatScheduledTime(currentBhajan.scheduledTime)}
+                        {currentBhajan.autoPlayEnabled !== false ? ' • Auto' : ''}
+                      </span>
+                    )}
+                  </div>
                   <h4
-                    onClick={() => setSelectedPlayerBhajan(currentBhajan)}
+                    onClick={() => openPlayerModal(currentBhajan)}
                     className="font-['EB_Garamond'] text-2xl font-semibold text-slate-100 hover:text-amber-200 transition-colors cursor-pointer"
                   >
                     {currentBhajan.title}
@@ -186,12 +252,12 @@ export const BhajanManagerScreen: React.FC = () => {
                   {isPlaying && activePlayingBhajan?.id === currentBhajan.id ? (
                     <>
                       <Pause className="w-4 h-4 fill-amber-300" />
-                      <span>Pause Audio</span>
+                      <span>Playing Now</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-4 h-4 fill-amber-300" />
-                      <span>Play Audio Stream</span>
+                      <span>{currentBhajan.youtubeUrl ? 'Play YouTube Bhajan' : 'Play Audio Stream'}</span>
                     </>
                   )}
                 </button>
@@ -241,8 +307,10 @@ export const BhajanManagerScreen: React.FC = () => {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] text-slate-400">Weekly Devotional Time</p>
-                <p className="text-base font-bold text-slate-100">14.5 Hours</p>
+                <p className="text-[11px] text-slate-400">Scheduled Slots</p>
+                <p className="text-base font-bold text-slate-100">
+                  {(Object.values(weeklyBhajans) as (Bhajan | null)[]).filter((b) => b?.scheduledTime).length} / 7 Timed
+                </p>
               </div>
             </div>
 
@@ -276,14 +344,6 @@ export const BhajanManagerScreen: React.FC = () => {
           editingBhajan={editingBhajan}
           onClose={() => setShowFormModal(false)}
           onSave={saveBhajan}
-        />
-      )}
-
-      {/* Player Modal */}
-      {selectedPlayerBhajan && (
-        <AudioPlayerModal
-          bhajan={selectedPlayerBhajan}
-          onClose={() => setSelectedPlayerBhajan(null)}
         />
       )}
     </div>

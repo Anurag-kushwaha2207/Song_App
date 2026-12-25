@@ -1,117 +1,117 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useMemo } from 'react';
 
+interface Particle {
+  id: number;
+  left: string;
+  top: string;
+  size: number;
+  opacity: number;
+  duration: number;
+  delay: number;
+  driftX: number;
+  driftY: number;
+}
+
+/**
+ * Restores the signature deep-indigo + breathing golden aura and drifting
+ * golden light particles ("boondein") using lightweight GPU-composited CSS
+ * animations (transform + opacity) — zero WebGL lag, full visual beauty!
+ */
 export const ShaderBackground: React.FC<{ intensity?: number }> = ({ intensity = 1 }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const clamped = Math.max(0.2, Math.min(1, intensity));
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl') as WebGLRenderingContext | null;
-    if (!gl) return;
-
-    function syncSize() {
-      if (!canvas) return;
-      const w = canvas.clientWidth || window.innerWidth;
-      const h = canvas.clientHeight || window.innerHeight;
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-    }
-
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(syncSize);
-      resizeObserver.observe(canvas);
-    }
-    syncSize();
-
-    const vs = `attribute vec2 a_position;
-varying vec2 v_texCoord;
-void main() {
-  v_texCoord = a_position * 0.5 + 0.5;
-  gl_Position = vec4(a_position, 0.0, 1.0);
-}`;
-
-    const fs = `precision highp float;
-varying vec2 v_texCoord;
-uniform float u_time;
-uniform vec2 u_resolution;
-uniform float u_intensity;
-
-void main() {
-    vec2 uv = v_texCoord;
-    vec3 color1 = vec3(0.043, 0.075, 0.149); // Deep Indigo (#0b1326)
-    vec3 color2 = vec3(0.831, 0.686, 0.216); // Golden Gold (#f2ca50)
-    
-    float pulse = (sin(u_time * 1.5) * 0.5 + 0.5) * 0.15 * u_intensity;
-    float dist = distance(uv, vec2(0.5, 0.5));
-    float glow = smoothstep(0.5, 0.2, dist + pulse);
-    
-    float particles = sin(uv.x * 50.0 + u_time) * cos(uv.y * 50.0 - u_time * 0.8) * 0.5 + 0.5;
-    particles = pow(particles, 10.0) * 0.2 * u_intensity;
-    
-    vec3 finalColor = mix(color1, color2, glow * 0.25 + particles);
-    finalColor += color2 * particles * 1.5;
-
-    gl_FragColor = vec4(finalColor, 0.9);
-}`;
-
-    function compileShader(type: number, src: string) {
-      if (!gl) return null;
-      const s = gl.createShader(type);
-      if (!s) return null;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return s;
-    }
-
-    const vertShader = compileShader(gl.VERTEX_SHADER, vs);
-    const fragShader = compileShader(gl.FRAGMENT_SHADER, fs);
-    if (!vertShader || !fragShader) return;
-
-    const prog = gl.createProgram();
-    if (!prog) return;
-    gl.attachShader(prog, vertShader);
-    gl.attachShader(prog, fragShader);
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-
-    const pos = gl.getAttribLocation(prog, 'a_position');
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
-
-    const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uRes = gl.getUniformLocation(prog, 'u_resolution');
-    const uInt = gl.getUniformLocation(prog, 'u_intensity');
-
-    let animId: number;
-    const render = (t: number) => {
-      syncSize();
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      if (uTime) gl.uniform1f(uTime, t * 0.001);
-      if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
-      if (uInt) gl.uniform1f(uInt, intensity);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      animId = requestAnimationFrame(render);
+  const particles = useMemo<Particle[]>(() => {
+    // Deterministic pseudo-random distribution so particles never jump on re-render
+    const seed = (n: number) => {
+      const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
     };
 
-    animId = requestAnimationFrame(render);
-
-    return () => {
-      cancelAnimationFrame(animId);
-      if (resizeObserver) resizeObserver.disconnect();
-    };
-  }, [intensity]);
+    return Array.from({ length: 42 }, (_, i) => {
+      const r1 = seed(i + 1);
+      const r2 = seed(i + 101);
+      const r3 = seed(i + 201);
+      const r4 = seed(i + 301);
+      const r5 = seed(i + 401);
+      const r6 = seed(i + 501);
+      return {
+        id: i,
+        left: `${(r1 * 100).toFixed(2)}%`,
+        top: `${(r2 * 100).toFixed(2)}%`,
+        size: 2.5 + r3 * 4.5, // 2.5px – 7px glowing golden drops
+        opacity: 0.3 + r4 * 0.55,
+        duration: 6 + r5 * 8, // 6s – 14s smooth gentle float
+        delay: -(r6 * 12), // staggered so all particles are already mid-flight on load
+        driftX: (r3 - 0.5) * 44, // gentle horizontal drift
+        driftY: -(26 + r5 * 48), // gentle upward divine float
+      };
+    });
+  }, []);
 
   return (
-    <div className="fixed inset-0 w-full h-full pointer-events-none z-0">
-      <canvas ref={canvasRef} className="w-full h-full block" />
+    <div
+      className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden bg-[#0b1326]"
+      aria-hidden="true"
+    >
+      {/* Inline keyframes scoped cleanly for breathing aura + floating golden particles */}
+      <style>{`
+        @keyframes dpAuraPulse {
+          0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.72; }
+          50% { transform: translate(-50%, -50%) scale(1.16); opacity: 1; }
+        }
+        @keyframes dpParticleFloat {
+          0% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
+          18% { opacity: var(--p-opacity); }
+          75% { opacity: var(--p-opacity); }
+          100% { transform: translate3d(var(--p-dx), var(--p-dy), 0) scale(1.15); opacity: 0; }
+        }
+      `}</style>
+
+      {/* Deep indigo & pulsing golden center aura */}
+      <div
+        className="absolute left-1/2 top-1/2 rounded-full will-change-transform"
+        style={{
+          width: '125vmax',
+          height: '125vmax',
+          opacity: clamped,
+          background:
+            'radial-gradient(circle, rgba(242, 202, 80, 0.24) 0%, rgba(242, 202, 80, 0.08) 28%, rgba(11, 19, 38, 0) 62%)',
+          animation: 'dpAuraPulse 5.5s ease-in-out infinite',
+        }}
+      />
+
+      {/* Secondary subtle warm corner glow */}
+      <div
+        className="absolute inset-0"
+        style={{
+          opacity: clamped,
+          background:
+            'radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.10), transparent 45%), radial-gradient(circle at 85% 20%, rgba(126, 34, 206, 0.10), transparent 48%)',
+        }}
+      />
+
+      {/* Drifting golden particles ("boondein") */}
+      {particles.map((p) => (
+        <span
+          key={p.id}
+          className="absolute rounded-full will-change-transform"
+          style={
+            {
+              left: p.left,
+              top: p.top,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              background:
+                'radial-gradient(circle, rgba(255, 243, 180, 1) 0%, rgba(242, 202, 80, 0.85) 45%, rgba(242, 202, 80, 0) 100%)',
+              boxShadow: `0 0 ${Math.round(p.size * 2.2)}px rgba(242, 202, 80, 0.65)`,
+              '--p-opacity': (p.opacity * clamped).toFixed(2),
+              '--p-dx': `${p.driftX.toFixed(1)}px`,
+              '--p-dy': `${p.driftY.toFixed(1)}px`,
+              animation: `dpParticleFloat ${p.duration.toFixed(2)}s ease-in-out ${p.delay.toFixed(2)}s infinite`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 };

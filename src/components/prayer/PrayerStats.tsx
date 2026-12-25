@@ -45,9 +45,37 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, u
 };
 
 export const PrayerStats: React.FC = () => {
-  const { prayerEvents, streak } = usePrayer();
+  const { prayerEvents } = usePrayer();
   const [timeframe, setTimeframe] = useState<TimeFrame>('daily');
   const [chartType, setChartType] = useState<'bar' | 'area'>('bar');
+
+  // Compute real consecutive-day prayer streak from timestamps
+  const streak = useMemo(() => {
+    const dateSet = new Set(
+      prayerEvents
+        .map((ev) => {
+          const d = new Date(ev.detectedAt);
+          return Number.isNaN(d.getTime())
+            ? null
+            : `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        })
+        .filter(Boolean) as string[]
+    );
+    let count = 0;
+    const cursor = new Date();
+    for (let i = 0; i < 365; i++) {
+      const key = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`;
+      if (dateSet.has(key)) {
+        count++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else if (i === 0) {
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return count;
+  }, [prayerEvents]);
 
   // Compute stats data for Daily (last 7 days) and Weekly (last 5 weeks)
   const chartData = useMemo(() => {

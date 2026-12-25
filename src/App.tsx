@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { BhajanProvider } from './contexts/BhajanContext';
+import { BhajanProvider, useBhajans } from './contexts/BhajanContext';
 import { PrayerProvider, usePrayer } from './contexts/PrayerContext';
+import { MandirProvider } from './contexts/MandirContext';
 import { ShaderBackground } from './components/common/ShaderBackground';
 import { Header } from './components/common/Header';
 import { BottomNav, ScreenTab } from './components/common/BottomNav';
+import { AudioPlayerModal } from './components/common/AudioPlayerModal';
 import { SplashScreen } from './screens/SplashScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { AuthScreen } from './screens/AuthScreen';
@@ -19,6 +21,7 @@ import { Bell, X, Check, Sparkles } from 'lucide-react';
 function AppContent() {
   const { user, loading: authLoading, loginAnonymously } = useAuth();
   const { notifications, markNotificationRead } = usePrayer();
+  const { activePlayerModalBhajan, closePlayerModal, scheduledNotice, clearScheduledNotice } = useBhajans();
 
   const [screen, setScreen] = useState<'splash' | 'welcome' | 'auth' | 'app' | 'settings'>('splash');
   const [activeTab, setActiveTab] = useState<ScreenTab>('home');
@@ -112,6 +115,28 @@ function AppContent() {
         )}
       </div>
 
+      {/* Scheduled Bhajan Auto-Play Toast */}
+      {scheduledNotice && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-amber-500/95 text-slate-950 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center justify-between gap-2 text-xs font-semibold">
+          <span>⏰ {scheduledNotice}</span>
+          <button
+            onClick={clearScheduledNotice}
+            className="p-1 rounded-full hover:bg-black/10"
+            aria-label="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Global YouTube / Audio Player Modal (also triggered by daily scheduled auto-play) */}
+      {activePlayerModalBhajan && (
+        <AudioPlayerModal
+          bhajan={activePlayerModalBhajan}
+          onClose={closePlayerModal}
+        />
+      )}
+
       {/* Notifications Drawer */}
       {showNotificationsDrawer && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-fadeIn">
@@ -181,7 +206,9 @@ export default function App() {
       <ThemeProvider>
         <BhajanProvider>
           <PrayerProvider>
-            <AppContent />
+            <MandirProvider>
+              <AppContent />
+            </MandirProvider>
           </PrayerProvider>
         </BhajanProvider>
       </ThemeProvider>
