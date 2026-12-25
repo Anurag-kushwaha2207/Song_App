@@ -8,8 +8,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   const [showTitle, setShowTitle] = useState(false);
 
   useEffect(() => {
-    const t1 = setTimeout(() => setShowTitle(true), 400);
-    const t2 = setTimeout(() => onFinish(), 2600);
+    const t1 = setTimeout(() => setShowTitle(true), 120);
+    const t2 = setTimeout(() => onFinish(), 900);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);

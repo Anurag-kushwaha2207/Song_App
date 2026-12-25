@@ -36,9 +36,9 @@ function AppContent() {
     }
   };
 
-  // Skip welcome when user is logged in
+  // Skip welcome/splash immediately when returning user is already logged in
   React.useEffect(() => {
-    if (user && screen === 'welcome') {
+    if (user && (screen === 'welcome' || screen === 'splash')) {
       setScreen('app');
     }
   }, [user, screen]);
@@ -68,12 +68,12 @@ function AppContent() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#0b1326] text-slate-100 font-['Plus_Jakarta_Sans'] selection:bg-amber-400 selection:text-slate-950 overflow-x-hidden">
-      {/* Animated WebGL Shader Background */}
+    <div className="relative min-h-[100dvh] bg-[#0b1326] text-slate-100 font-['Plus_Jakarta_Sans'] selection:bg-amber-400 selection:text-slate-950 overflow-x-hidden">
+      {/* Animated Ambient Background with Drifting Golden Particles */}
       <ShaderBackground intensity={0.8} />
 
       {/* Mobile Shell Wrapper */}
-      <div className="relative z-10 max-w-md mx-auto min-h-screen flex flex-col px-4">
+      <div className="relative z-10 max-w-md mx-auto min-h-[100dvh] flex flex-col px-4">
         {/* Header */}
         <Header
           onOpenSettings={() => setScreen('settings')}
@@ -102,18 +102,18 @@ function AppContent() {
             </>
           )}
         </main>
-
-        {/* Floating Glass Bottom Navigation */}
-        {screen === 'app' && (
-          <BottomNav
-            currentTab={activeTab}
-            onSelectTab={(tab) => {
-              setScreen('app');
-              setActiveTab(tab);
-            }}
-          />
-        )}
       </div>
+
+      {/* Floating Glass Bottom Navigation (mounted at root stacking context for instant mobile paint) */}
+      {screen === 'app' && (
+        <BottomNav
+          currentTab={activeTab}
+          onSelectTab={(tab) => {
+            setScreen('app');
+            setActiveTab(tab);
+          }}
+        />
+      )}
 
       {/* Scheduled Bhajan Auto-Play Toast */}
       {scheduledNotice && (

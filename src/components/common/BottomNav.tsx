@@ -17,7 +17,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
   ];
 
   return (
-    <nav className="fixed bottom-3 left-0 right-0 z-40 w-[calc(100%-40px)] max-w-[420px] mx-auto flex justify-around items-center h-14 bg-[#171f33]/40 backdrop-blur-2xl border border-white/10 rounded-full shadow-[0_0_20px_rgba(242,202,80,0.15)] transition-all">
+    <nav
+      className="fixed left-0 right-0 z-50 w-[calc(100%-32px)] max-w-[420px] mx-auto flex justify-around items-center h-15 bg-[#0f172a]/92 backdrop-blur-md border border-amber-400/20 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.55),0_0_18px_rgba(242,202,80,0.16)] transform-gpu"
+      style={{
+        bottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+        willChange: 'transform',
+      }}
+      aria-label="Primary navigation"
+    >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = currentTab === tab.id;
@@ -26,19 +33,21 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
           <button
             key={tab.id}
             onClick={() => onSelectTab(tab.id)}
-            className={`flex flex-col items-center justify-center transition-all duration-200 px-3 py-1 ${
+            className={`flex flex-col items-center justify-center transition-colors duration-150 px-3 py-1 ${
               isActive
-                ? 'text-amber-300 font-bold scale-100'
-                : 'text-slate-400 opacity-70 hover:opacity-100 hover:text-amber-200 scale-95'
+                ? 'text-amber-300 font-bold'
+                : 'text-slate-300/80 hover:text-amber-200'
             }`}
           >
             <Icon className={`w-5 h-5 ${isActive ? 'drop-shadow-[0_0_8px_#f2ca50]' : ''}`} />
-            <span className="text-[11px] font-['Plus_Jakarta_Sans'] font-medium tracking-wide mt-0.5">
+            <span className="text-[11px] font-['Plus_Jakarta_Sans'] font-medium tracking-wide mt-0.5 leading-none">
               {tab.label}
             </span>
-            {isActive && (
-              <span className="w-1 h-1 bg-amber-400 rounded-full mt-0.5 shadow-[0_0_8px_#f2ca50]" />
-            )}
+            <span
+              className={`w-1 h-1 rounded-full mt-1 transition-opacity ${
+                isActive ? 'bg-amber-400 shadow-[0_0_8px_#f2ca50] opacity-100' : 'opacity-0'
+              }`}
+            />
           </button>
         );
       })}
